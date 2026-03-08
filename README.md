@@ -1,5 +1,7 @@
 # tMate - Team Member Administration Tool
 
+> Last Update: March 8, 2026
+
 ## ToDos
 
  - [x] Login
@@ -10,13 +12,14 @@
  - [x] Query List
  - [x] Sort Table
  - [ ] Modify Table Structure
+ - [x] Add Table Fields
  - [x] Add/Modify/Delete Member
  - [x] Search
  - [x] Quick Buttons for Conditions and Queries
- - [ ] Permission System
+ - [x] Permission System
  - [ ] Bi-Lingual
  - [x] Notifications
- - [ ] History Log
+ - [x] History Log
  - [x] Family Features
  - [x] Excel Export
  - [x] Attest Management
@@ -25,9 +28,16 @@
  - [x] Default Query
  - [ ] Consistency checks
  - [x] E-Mail Features
- - [ ] Attest highlighting
+ - [x] Attest highlighting
+ - [x] Custom Forms with defaults
+ - [x] Automated attest reminder mails
+ - [x] Course Management
+ - [x] Course lists, export (pdf/excel)
+ - [x] Course Participant Management
 
 ## Dev-Log
+
+(Discontinued)
 
 ### Feb 21
 
