@@ -9,12 +9,14 @@ e-mail templates and UI labels are German. Keep them that way.
 
 ## Repository layout
 
-This repo is only an umbrella. It holds the README (todo list and dev log) and two **git submodules**:
+This repo is mostly an umbrella. It holds the README (todo list and dev log), two **git submodules** and the
+iOS app, which lives directly in this repo:
 
 | Path | Repo | Stack |
 |---|---|---|
 | `tmate-server/` | `konrad2002/tmate-server` | Go 1.24, Gin, MongoDB driver v1, JWT, excelize |
 | `tmate-client-web/` | `konrad2002/tmate-client-web` | Angular 19 + Angular Material, RxJS, jsPDF, xlsx |
+| `tmate-client-ios/` | (this repo, no submodule) | SwiftUI, iOS 17+, Swift 6, no dependencies |
 
 - Do the code work inside the submodules and commit there, on their `master` branch. Then commit the new
   submodule pointer in this repo if it should be recorded.
@@ -35,7 +37,7 @@ by hand in `main.go` `init()`. A new feature means adding a repo, service and co
 
 - `model/`: Mongo documents. `dto/`: response and request shapes. `misc/`: helpers for dates, conversion and slices.
 - All routes sit under `/api/v1`. Each controller has its own group (`/member/`, `/query/`, `/field/`,
-  `/user/`, `/course/`, `/form/`, `/email/`, `/export/`, `/attest/`, `/config/`, `/card/`).
+  `/user/`, `/course/`, `/form/`, `/email/`, `/export/`, `/attest/`, `/config/`, `/card/`, and the public Apple pass web service `/wallet/apple/v1/`).
 - **Auth** (`auth/middleware.go`): `Authorization: Bearer <JWT>` sets `currentUser` (a `dto.UserInfoDto`)
   and `authType=Bearer`. `Basic` auth checks `TMATE_AUTH_USERNAME`/`TMATE_AUTH_PASSWORD` and only sets
   `authType=Basic`, with no user. It is used by machine endpoints such as `POST /course/id/:id/reduce_spots`.
@@ -100,6 +102,21 @@ npm run build        # → dist/tmate-web-client/browser
 npm run lint
 npm run test:test    # headless Karma/Jasmine
 ```
+
+## iOS app (`tmate-client-ios/`)
+
+SwiftUI app for staff: login, member search, member sheet and editing, and scanning wallet membership
+cards (`GET /card/scan/:cardId`). Details in `tmate-client-ios/README.md`.
+
+- Xcode project with a synchronized `tMate/` folder: new Swift files need no project edit. Info.plist keys
+  are `INFOPLIST_KEY_*` build settings; only App Transport Security is in `Config/Info.plist`.
+- Default actor isolation is `MainActor` (Swift 6). `Models/` mirror the server JSON by hand, like the web
+  client: a model change on the server means updating them too.
+- Member data is kept as `JSONValue` and the full member is sent back on `PUT /member/`. Field types are
+  handled in `Core/FieldValue.swift` (display) and `Features/Members/MemberEditView.swift` (`FieldEditor`).
+  Add a new field type there as well.
+- Build from the command line (Xcode is not the active developer dir on this machine):
+  `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild -project tmate-client-ios/tMate.xcodeproj -scheme tMate -destination 'generic/platform=iOS Simulator' build`
 
 ## Local deployment (Docker Compose)
 

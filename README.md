@@ -36,6 +36,9 @@
  - [x] Course Participant Management
  - [x] Membership cards for Apple Wallet / Google Wallet
  - [ ] Send membership cards by e-mail
+ - [x] iOS app: login, member search, view/edit members, scan membership cards
+ - [ ] iOS app: edit family and courses
+ - [ ] iOS app: features for members
 
 ## Dev-Log
 
