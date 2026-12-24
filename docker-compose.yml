@@ -1,0 +1,64 @@
+# Local deployment of tMate: MongoDB + server + web client, built from the submodules.
+#   cp .env.example .env && docker compose up -d --build
+#   client: http://localhost:4200   (login admin / admin, seeded on first start)
+#   API:    http://localhost:8085/api/v1/
+#   Mongo:  mongodb://<user>:<pass>@localhost:27018 (for Compass etc.)
+# Ports 4200 and 8085 are what the client's "test" environment and the server's CORS list expect.
+
+name: tmate
+
+services:
+  mongo:
+    image: mongo:8
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME:-tmate}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?set MONGO_ROOT_PASSWORD in .env}
+      MONGO_INITDB_DATABASE: tmate
+    volumes:
+      - mongo-data:/data/db
+      # runs only when the volume is empty
+      - ./docker/mongo-init:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "127.0.0.1:27018:27017"
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  server:
+    build:
+      context: ./tmate-server
+      dockerfile: ../docker/server.Dockerfile
+    restart: unless-stopped
+    depends_on:
+      mongo:
+        condition: service_healthy
+    environment:
+      TMATE_PORT: "8080"
+      TMATE_MONGO_HOST: mongo
+      TMATE_MONGO_PORT: "27017"
+      TMATE_MONGO_USERNAME: ${MONGO_ROOT_USERNAME:-tmate}
+      TMATE_MONGO_PASSWORD: ${MONGO_ROOT_PASSWORD}
+      TMATE_AUTH_SECRET: ${TMATE_AUTH_SECRET:?set TMATE_AUTH_SECRET in .env}
+      TMATE_AUTH_USERNAME: ${TMATE_AUTH_USERNAME:-machine}
+      TMATE_AUTH_PASSWORD: ${TMATE_AUTH_PASSWORD:?set TMATE_AUTH_PASSWORD in .env}
+    volumes:
+      # special_fields.json, config.json, email/*.json, wallet/wallet.json + credentials
+      - ./tmate-server/config:/app/config:ro
+    ports:
+      - "127.0.0.1:8085:8080"
+
+  client:
+    build:
+      context: ./tmate-client-web
+      dockerfile: ../docker/client.Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - server
+    ports:
+      - "127.0.0.1:4200:80"
+
+volumes:
+  mongo-data:

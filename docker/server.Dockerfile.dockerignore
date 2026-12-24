@@ -1,0 +1,5 @@
+# never bake credentials into the image, config/ is mounted
+config/
+.idea/
+.git
+Mitglieder_*.xlsx

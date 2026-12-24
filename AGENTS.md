@@ -23,6 +23,10 @@ This repo is only an umbrella. It holds the README (todo list and dev log) and t
 - The two halves share a JSON contract with no generated types. A model change usually means editing both
   `tmate-server/model/*.go` (json/bson tags) and `tmate-client-web/src/app/core/model/*.model.ts`.
 
+Each submodule has its own, more detailed `AGENTS.md`. Read `tmate-server/AGENTS.md` for the dynamic
+member data model (how field types are stored and converted, where field names are referenced) and
+`tmate-client-web/AGENTS.md` for how the client renders and edits those fields.
+
 ## Server (`tmate-server/`)
 
 **Layering:** `controller` → `service` → `repository` → MongoDB (database `tmate`). Everything is wired up
@@ -31,7 +35,7 @@ by hand in `main.go` `init()`. A new feature means adding a repo, service and co
 
 - `model/`: Mongo documents. `dto/`: response and request shapes. `misc/`: helpers for dates, conversion and slices.
 - All routes sit under `/api/v1`. Each controller has its own group (`/member/`, `/query/`, `/field/`,
-  `/user/`, `/course/`, `/form/`, `/email/`, `/export/`, `/attest/`, `/config/`).
+  `/user/`, `/course/`, `/form/`, `/email/`, `/export/`, `/attest/`, `/config/`, `/card/`).
 - **Auth** (`auth/middleware.go`): `Authorization: Bearer <JWT>` sets `currentUser` (a `dto.UserInfoDto`)
   and `authType=Bearer`. `Basic` auth checks `TMATE_AUTH_USERNAME`/`TMATE_AUTH_PASSWORD` and only sets
   `authType=Basic`, with no user. It is used by machine endpoints such as `POST /course/id/:id/reduce_spots`.
@@ -51,6 +55,8 @@ by hand in `main.go` `init()`. A new feature means adding a repo, service and co
 - **Attest routine** (`attest/routine.go`): a goroutine runs `AttestService.RunAttestRountine` once a day
   at 14:00 local time (container TZ Europe/Berlin). It sends warning or missing-certificate e-mails from
   `assets/templates/*.html`.
+- **Membership cards** (`card/`, `/card/` routes): Apple/Google Wallet passes with a random card id per member.
+  Credentials live in `config/wallet/` (gitignored). Details in `tmate-server/AGENTS.md` and its README.
 - **E-mail:** SMTP sender configs live in `config/email/*.json`. They are gitignored except
   `example.config.json`, so never commit real ones.
 - **History:** changes are logged through `HistoryService`. Keep logging when you add new write paths.
@@ -94,6 +100,28 @@ npm run build        # → dist/tmate-web-client/browser
 npm run lint
 npm run test:test    # headless Karma/Jasmine
 ```
+
+## Local deployment (Docker Compose)
+
+`docker-compose.yml` in this repo runs MongoDB, the server and the client, all built from the submodules'
+source with `docker/server.Dockerfile` and `docker/client.Dockerfile`. The CI Dockerfiles inside the
+submodules expect a prebuilt binary or `dist/`, so they are not used here.
+
+```sh
+cp .env.example .env        # set the secrets; use URL-safe characters for MONGO_ROOT_PASSWORD
+docker compose up -d --build
+```
+
+- Client http://localhost:4200, API http://localhost:8085/api/v1/, Mongo on `localhost:27018` (bound to
+  127.0.0.1). The client is built with the `test` configuration (API at `localhost:8085`) and 4200 is in the
+  server's CORS list, so keep those ports.
+- `tmate-server/config/` is mounted read-only into `/app/config`, so local special fields, e-mail senders and
+  `config/wallet/` credentials are used as they are. The `docker/*.Dockerfile.dockerignore` files keep `config/`
+  out of the build context.
+- `docker/mongo-init/01-seed.js` runs **only when the `mongo-data` volume is empty**. It creates fields that
+  match `special_fields.json`, the default query from `config.json`, three sample members (example.org
+  addresses) and the user **admin / admin** with all permissions. Reset: `docker compose down -v`.
+- Rebuild after code changes: `docker compose up -d --build server` (or `client`).
 
 ## Deployment
 

@@ -34,6 +34,8 @@
  - [x] Course Management
  - [x] Course lists, export (pdf/excel)
  - [x] Course Participant Management
+ - [x] Membership cards for Apple Wallet / Google Wallet
+ - [ ] Send membership cards by e-mail
 
 ## Dev-Log
 
